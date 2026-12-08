@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Review room</title>
+<style>body{margin:0;font:16px/1.5 system-ui;background:#eef0ec;color:#1b2420;display:grid;grid-template-columns:minmax(220px,340px) 1fr;gap:32px;padding:28px;max-width:1100px;margin:auto}video{width:100%;border-radius:8px;background:#000;position:sticky;top:28px}h1{margin:0 0 4px;font-size:26px}p{margin:0 0 18px;color:#4c5952}#w{line-height:2.3}#w button{font:inherit;border:0;background:none;padding:3px 5px;border-radius:4px;cursor:pointer;color:inherit}#w .now{background:#ffd23f}#w .cut{text-decoration:line-through;color:#a33}#w .fix{box-shadow:inset 0 -2px #17624a}.bar{margin:20px 0;display:flex;gap:8px;flex-wrap:wrap}.bar button{font:600 15px system-ui;padding:10px 16px;border:1px solid #17624a;background:#fff;border-radius:6px;cursor:pointer}.bar .go{background:#17624a;color:#fff}textarea{width:100%;box-sizing:border-box;height:130px;font:14px ui-monospace,monospace;padding:10px}@media(max-width:700px){body{grid-template-columns:1fr}video{position:static;max-height:60vh}}</style>
+<div><video id="v" src="preview.mp4" controls playsinline></video></div>
+<main><h1>Review room</h1><p>Click a word to hear it. Then cut it, bring it back or fix its spelling.</p><div id="w"></div>
+<div class="bar"><button id="c">Cut / restore word</button><button id="f">Fix caption</button><button class="go" id="g">Copy my changes</button></div><textarea id="o" readonly aria-label="Message for Claude"></textarea></main>
+<script>
+const D=/*DATA*/null,v=document.getElementById('v'),W=document.getElementById('w'),O=document.getElementById('o');let sel=null;const fixes={},orig=D.words.map(x=>x.cut);
+const bs=D.words.map((x,k)=>{const b=document.createElement('button');b.textContent=x.t;b.onclick=()=>{sel=k;v.currentTime=x.s+.01;mark()};W.append(b);return b});
+function mark(){bs.forEach((b,k)=>{b.className=(D.words[k].cut?'cut ':'')+(k===sel?'now ':'')+(fixes[k]!==undefined?'fix':'')});
+const cut=[],back=[];D.words.forEach((x,k)=>{if(x.cut!==orig[k])(x.cut?cut:back).push(x.i+' "'+x.t+'"')});const fx=Object.entries(fixes).map(([k,t])=>D.words[k].i+' -> "'+t+'"');
+O.value=(cut.length||back.length||fx.length)?'Change project '+D.project+':\n'+(cut.length?'- cut words: '+cut.join(', ')+'\n':'')+(back.length?'- restore words: '+back.join(', ')+'\n':'')+(fx.length?'- fix captions: '+fx.join(', ')+'\n':'')+'Then make a new preview.':'Project '+D.project+' looks good. Approve it and render the final.'}
+document.getElementById('c').onclick=()=>{if(sel!==null){D.words[sel].cut=!D.words[sel].cut;mark()}};
+document.getElementById('f').onclick=()=>{if(sel===null)return;const i=document.createElement('input');i.value=D.words[sel].t;const k=sel,b=bs[k];b.replaceWith(i);i.focus();const done=()=>{if(i.value.trim()&&i.value!==D.words[k].t){fixes[k]=D.words[k].t=b.textContent=i.value.trim()}i.replaceWith(b);mark()};i.onblur=done;i.onkeydown=e=>{if(e.key==='Enter')i.blur()}};
+document.getElementById('g').onclick=e=>{O.select();document.execCommand('copy');e.target.textContent='Copied. Paste it to Claude'};
+v.ontimeupdate=()=>{if(v.paused)return;let k=null;D.words.forEach((x,j)=>{if(!x.cut&&x.s<=v.currentTime)k=j});if(k!==null){sel=k;mark()}};mark();
+</script>

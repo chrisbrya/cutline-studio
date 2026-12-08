@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cutline Studio</title>
+<style>
+@font-face{font-family:Poppins;src:url(fonts/Poppins-Bold.ttf);font-weight:700}
+:root{--bg:#eef0ec;--ink:#1b2420;--soft:#4c5952;--line:#c5cdc7;--go:#17624a;--cut:#ffd23f;--panel:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{padding:32px 28px 20px;max-width:1180px;margin:auto}h1{font:700 34px/1.1 Poppins,system-ui;margin:0 0 6px;letter-spacing:-.02em}header p{margin:0;color:var(--soft)}
+.strip{display:flex;height:26px;gap:4px;margin-top:20px}.strip i{background:var(--go);border-radius:3px}.strip b{background:repeating-linear-gradient(45deg,#d9a8a0 0 3px,transparent 3px 7px);border-radius:3px}
+main{max-width:1180px;margin:auto;padding:8px 28px 60px;display:grid;grid-template-columns:300px 1fr;gap:36px}
+nav button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 12px;font:inherit;color:inherit;cursor:pointer}nav button strong{display:block}nav button span{color:var(--soft);font-size:14px}nav button[aria-current=true]{background:var(--cut);border-radius:6px;border-color:transparent}nav button[aria-current=true] span{color:#443a10}
+section{background:var(--panel);border-radius:10px;padding:28px;align-self:start;position:sticky;top:20px}h2{font:700 24px/1.2 Poppins,system-ui;margin:0 0 4px}section>p{margin:0 0 20px;color:var(--soft)}
+label{display:block;font-weight:600;margin:0 0 16px}label small{font-weight:400;color:var(--soft);margin-left:6px}input,select,textarea{display:block;width:100%;margin-top:5px;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:inherit}input[type=color]{padding:3px;height:44px;width:90px}
+textarea{font:14px/1.5 ui-monospace,Menlo,monospace;height:190px;background:#f6f7f5}.go{background:var(--go);color:#fff;border:0;border-radius:6px;font:600 16px system-ui;padding:13px 22px;cursor:pointer;margin-top:12px}:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+@media(max-width:760px){main{grid-template-columns:1fr;gap:20px;padding:8px 16px 40px}header{padding:24px 16px 12px}section{position:static;padding:20px}}
+</style>
+<header><h1>Cutline Studio</h1><p>Pick a job, answer a few questions, then paste it into Claude.</p><div class="strip" aria-hidden="true"><i style="flex:5"></i><b style="flex:1"></b><i style="flex:3"></i><b style="flex:2"></b><i style="flex:7"></i><b style="flex:1"></b><i style="flex:4"></i></div></header>
+<main><nav id="n" aria-label="Edit cards"></nav><section id="s"></section></main>
+<script>
+const clip=['clip','Video file name','in your inbox folder','IMG_1234.mov'],cut=['cut','How tight should the cut be?','',['Tight','Gentle','Very tight']],proj=['project','Project name','the video\'s name, or ask Claude','img-1234'],ref=['ref','Reference video','put the file in your inbox','example.mp4'],notes=['notes','Anything else?','optional',''];
+const C=[
+['Full reel','Cut, captions, zooms and pop-ups',[clip,cut,['energy','How busy should it look?','',['Balanced','Calm','High energy']],['music','Song','optional, from your music folder',''],['cta','What should viewers do at the end?','optional','Follow for part two'],notes]],
+['Clean cut','Remove dead air and add captions',[clip,cut,notes]],
+['Captions only','Leave the cut alone',[clip,['per','Words at a time','',['3','1','2','4','5']],['case','Letter style','',['Normal','ALL CAPS']],notes]],
+['Punch it up','Add zooms and pop-ups to an edit',[proj,['points','Which moments matter most?','','The number and the tip'],notes]],
+['Add B-roll','Cover words with your own shots',[proj,['shots','Which shots go where?','or let Claude match them','Match them for me'],notes]],
+['Three hooks','Try three different openings',[clip,['viewer','Who is watching?','','New creators'],notes]],
+['Copy a style','Match the pace and look of a reel',[clip,ref,notes]],
+['Remake','Use a reel\'s structure for your own script',[ref,['topic','What is yours about?','',''],notes]],
+['Batch','Edit everything in the inbox',[cut,notes]],
+['Fix it','Change something in a preview',[proj,['change','What should change?','','Bring back the line about pricing']]],
+['Approve and render','Make the final video',[proj]],
+['Send to an editor','CapCut, Edits or Premiere Pro files',[proj,['app','Which app?','',['CapCut','Edits','Premiere Pro']]]],
+['Brand','Colours, tone, logo and sign-off',[['name','Your name or brand','',''],['handle','Handle','optional','@you'],['primary','Highlight colour','','#ffd23f','color'],['dark','Dark colour','','#16181d','color'],['light','Caption colour','','#ffffff','color'],['tone','Tone','','Friendly and direct'],['cta','Usual sign-off','optional',''],['logo','Logo file name','optional, put it in this folder','']]],
+['Set up','Install the tools and test them',[]]];
+let saved={};try{saved=JSON.parse(localStorage.getItem('cutline')||'{}')}catch(e){}
+const N=document.getElementById('n'),S=document.getElementById('s'),el=(t,p={})=>Object.assign(document.createElement(t),p);
+function show(k){const[name,desc,qs]=C[k];[...N.children].forEach((b,j)=>b.setAttribute('aria-current',j===k));S.replaceChildren(el('h2',{textContent:name}),el('p',{textContent:desc+'.'}));const fs=[];
+qs.forEach(([id,q,hint,opt,type])=>{const l=el('label',{textContent:q});if(hint)l.append(el('small',{textContent:hint}));let i;if(Array.isArray(opt)){i=el('select');opt.forEach(o=>i.append(el('option',{textContent:o})))}else{i=el('input',{type:type||'text'});if(type)i.value=opt;else i.placeholder=opt}
+const key=name+'.'+id;if(saved[key])i.value=saved[key];i.oninput=()=>{saved[key]=i.value;try{localStorage.setItem('cutline',JSON.stringify(saved))}catch(e){}make()};l.append(i);S.append(l);fs.push([q,i])});
+const t=el('textarea',{readOnly:true});t.setAttribute('aria-label','Job to paste into Claude');const b=el('button',{className:'go',textContent:'Copy job'});
+function make(){const a=fs.filter(([,i])=>i.value.trim()).map(([q,i])=>'- '+q.replace(/\?$/,'')+': '+i.value.trim());
+t.value=name==='Set up'?'Set up Cutline Studio: follow CLAUDE.md, install what is missing, and run the five second test.':name==='Approve and render'?'I have watched the preview of the project below and I approve it. Render the final.\n'+a.join('\n'):'Cutline Studio job: '+name+'\nFollow CLAUDE.md in this folder.\n'+a.join('\n')+(name==='Brand'?'\nSave this in brand.json.':['Remake','Send to an editor'].includes(name)?'':'\nShow me the plan and a preview, and wait for my OK before the final render.')}
+b.onclick=()=>{t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}b.textContent=ok?'Copied. Now paste it into Claude':'Press Ctrl or Cmd + C to copy';setTimeout(()=>b.textContent='Copy job',2500)};
+S.append(t,b);make()}
+C.forEach(([a,d],k)=>{const b=el('button',{onclick:()=>show(k)});b.append(el('strong',{textContent:a}),el('span',{textContent:d}));N.append(b)});show(0);
+</script></html>
